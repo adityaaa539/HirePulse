@@ -2,7 +2,7 @@
 
 An automated, zero-cost data pipeline and dashboard. Every day it pulls live tech job listings from five free, no-key public APIs (Remotive, Remote OK, Jobicy, Himalayas, Arbeitnow), normalizes them into a relational SQL database, and serves an interactive Streamlit + Plotly dashboard with hiring trends, salary distributions and a **Skill-Gap ROI Analyzer**.
 
-> 🚧 Work in progress: Phases 1–3 (schema, taxonomy, ETL pipeline, SQL analytics layer) are complete. The full README with the architecture diagram arrives in Phase 5.
+> 🚧 Work in progress: Phases 1–4 (schema, taxonomy, ETL pipeline, SQL analytics layer, Streamlit dashboard) are complete. The full README with the architecture diagram arrives in Phase 5.
 
 ## Repository layout
 
@@ -76,6 +76,27 @@ Every dashboard number comes from a parameterized SQL query built from CTEs and 
 ```bash
 python -m scripts.verify_queries --report   # recompute every metric in pandas and compare (exits 1 on mismatch)
 ```
+
+## Dashboard
+
+```bash
+streamlit run app/main.py
+```
+
+| Tab | What it shows |
+|---|---|
+| 📈 Market Pulse | KPI cards (active jobs, median USD salary, remote share, 7-day trend), daily hiring velocity with a 7-day moving average, most-requested skills by category |
+| 💰 Salaries & Skill Combos | Salary box plots by role or seniority (with sample sizes), a skill co-occurrence heatmap (count, Jaccard or lift), a skill-partner explorer |
+| 🧭 Skill-Gap Analyzer | Pick a target role and your skills: current match %, the highest-ROI missing skills, a greedy learning path, and a searchable table of open matching jobs with Apply links |
+
+**Sidebar filters:** role, seniority, work mode, location, and a 7/30/90-day window. The sidebar also shows a Last Updated stamp from `etl_runs`, with each source's status.
+
+**Caching:** query results are cached with `st.cache_data`. The cache key includes the database file's modification time, so a fresh ETL run shows up immediately.
+
+**Design:**
+- Chart code (`app/charts.py`) is pure Plotly, so it can be tested without a browser.
+- The dark palette is checked for colorblind separation and contrast against the page background.
+- `HIREPULSE_AS_OF=YYYY-MM-DD` freezes the date window, for demos of a database snapshot.
 
 ## Data sources & attribution
 
