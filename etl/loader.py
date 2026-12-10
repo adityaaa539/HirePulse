@@ -14,7 +14,7 @@ dialect code is needed.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -173,6 +173,34 @@ class Loader:
             "now": now,
             "apply_url": r.apply_url,
         }
+
+    # ------------------------------------------------------------- maintenance
+    def reclassify_roles(self, classify: Callable[[str], str | None]) -> tuple[int, int]:
+        """Re-apply the current role rules to every stored title (rules evolve; history must
+        stay consistent). Jobs that no longer classify as tech are deleted (cascades to
+        job_skills). Returns (rows_changed, rows_deleted)."""
+        with self.engine.begin() as conn:
+            rows = conn.execute(text("SELECT job_id, raw_title, normalized_role FROM jobs")).all()
+            updates, deletes = [], []
+            for job_id, title, role in rows:
+                new_role = classify(title)
+                if new_role is None:
+                    deletes.append(job_id)
+                elif new_role != role:
+                    updates.append({"job_id": job_id, "role": new_role})
+            if updates:
+                conn.execute(
+                    text("UPDATE jobs SET normalized_role = :role WHERE job_id = :job_id"), updates
+                )
+            for chunk in _chunks(deletes):
+                conn.execute(
+                    text("DELETE FROM jobs WHERE job_id IN :ids").bindparams(
+                        bindparam("ids", expanding=True)
+                    ),
+                    {"ids": list(chunk)},
+                )
+        log.info("reclassified %d jobs, deleted %d no-longer-tech jobs", len(updates), len(deletes))
+        return len(updates), len(deletes)
 
     # -------------------------------------------------------------------- audit
     def log_run(

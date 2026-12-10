@@ -36,6 +36,7 @@ def test_extracts_expected_skills(extractor, text, expected):
         "You excel at communication and our R&D team will react quickly.",
         "Take the helm of a fast-growing startup.",
         "Go-getters who want to go further: apply by Friday.",
+        "Handover Build-to-Run (Go/No-Go MEP). Go from reaction to anticipation.",
     ],
 )
 def test_no_false_positives_on_plain_english(extractor, text):

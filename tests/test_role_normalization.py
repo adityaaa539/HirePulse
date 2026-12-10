@@ -61,6 +61,17 @@ from etl.models import RawJob
         ("Tier III Service Desk Engineer", "Other Tech"),
         ("Mainframe Systems Programmer - IMS Physical", "Software Engineer"),
         ("Engineering Manager – Backend", "Backend Engineer"),
+        ("Staff Engineer", "Software Engineer"),
+        ("Principal Engineer, Enterprise Scalability", "Software Engineer"),
+        ("Senior/Staff Engineer - Agent Shield", "Software Engineer"),
+        ("Senior Engineer I", "Software Engineer"),
+        ("Software Development Engineer III, MuleSoft", "Software Engineer"),
+        ("Director, Software Dev Engineer", "Software Engineer"),
+        ("Senior Web Engineer", "Frontend Engineer"),
+        ("AI Engineering, Growth", "ML/AI Engineer"),
+        ("AI Engineering Team Lead", "ML/AI Engineer"),
+        ("Data & AI Engineer", "ML/AI Engineer"),
+        ("Developer Relations Engineer", "Other Tech"),
         ("Technical Writer", "Other Tech"),
     ],
 )
@@ -75,7 +86,9 @@ def test_normalize_role(title, role):
      "Marketing Manager", "Virtual Assistant", "SEO Specialist", "Senior Sales Analyst",
      "Customer Success Manager", "Associate Attorney", "Telugu Localization Translator",
      "Project Manager, Curriculum Adoption", "GTM Program Manager, Pricing & Product Changes",
-     "Implementation Specialist"],
+     "Implementation Specialist", "Mechanical Engineer", "AI Trainers Network - Polish",
+     "Entry-Level AI Data Rater - Swedish (Poland)", "Data Input & Records Specialist",
+     "Freelance Content Manager Webseiten - B2B-IT & SaaS"],
 )
 def test_non_tech_titles_are_dropped(title):
     assert normalize_role(title) is None
@@ -165,3 +178,39 @@ def test_build_record_end_to_end():
 def test_build_record_drops_non_tech():
     raw = RawJob(source="remotive", source_id="1", title="Account Executive")
     assert build_record(raw, set()) is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [("Senior Java Fullstack Developer (m/w/d)", "Senior Java Fullstack Developer"),
+     ("Data Engineer (all genders)", "Data Engineer"),
+     ("Backend Engineer m/f/d", "Backend Engineer"),
+     ("Kubernetes Administrator/Private Cloud Engineer (m/w/d)",
+      "Kubernetes Administrator/Private Cloud Engineer")],
+)
+def test_clean_title_strips_gender_tags(raw, clean):
+    from etl.cleaner import clean_title
+
+    assert clean_title(raw) == clean
+
+
+@pytest.mark.parametrize(
+    ("hint", "level"),
+    [("Entry-Level, Junior", "Entry"), ("Mid-level", "Mid"), ("Senior", "Senior"),
+     ("mid-senior", "Senior"), ("Director", "Lead/Staff"), ("Working student (werkstudent)", "Intern"),
+     ("experienced", "Mid"), ("Any", None), (None, None)],
+)
+def test_map_seniority_hint(hint, level):
+    from etl.cleaner import map_seniority_hint
+
+    assert map_seniority_hint(hint) == level
+
+
+def test_title_beats_hint_and_hint_beats_years():
+    assert extract_seniority("Senior Data Engineer", "", hint="Entry-Level") == "Senior"
+    assert extract_seniority("Data Engineer", "8+ years of experience", hint="Entry-Level") == "Entry"
+
+
+def test_german_titles():
+    assert normalize_role("Softwareentwickler") == "Software Engineer"
+    assert extract_seniority("Werkstudent Data Engineering") == "Intern"

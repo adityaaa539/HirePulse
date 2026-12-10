@@ -65,3 +65,17 @@ def test_salary_from_numbers_treats_zero_as_missing():
 )
 def test_detect_currency(text, code):
     assert detect_currency(text) == code
+
+
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [((77, 88, "USD", "hourly"), (160_160, 183_040, "USD")),
+     ((5000, 7000, "EUR", "monthly"), (60_000, 84_000, "EUR")),
+     ((120_000, 160_000, "HUF", "daily"), (31_200_000, 41_600_000, "HUF")),  # scaled bounds
+     (("None", "None", "None", "annual"), (None, None, None)),
+     ((100_000, 120_000, None, "annual"), (100_000, 120_000, "USD")),
+     ((100_000, 120_000, "USD", "fortnightly"), (None, None, None))],  # unknown period: no guess
+)
+def test_salary_from_numbers_periods(args, expected):
+    s = salary_from_numbers(*args)
+    assert (s.min, s.max, s.currency) == expected

@@ -29,7 +29,7 @@
         "aliases": [
           "golang"
         ],
-        "pattern": "(?i:\\bgolang\\b)|(?<![\\w.'-])Go(?![\\w'-])(?!\\s+(?:to|ahead|live|beyond|back|above|through|further|deeper|the extra)\\b)",
+        "pattern": "(?i:\\bgolang\\b)|(?<![\\w.'-])Go(?![\\w'-])(?!(?i:/no-go))(?!\\s+(?i:to|from|ahead|live|beyond|back|above|through|further|deeper|the extra)\\b)",
         "case_sensitive": true
       },
       {

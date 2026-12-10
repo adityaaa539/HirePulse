@@ -5,7 +5,10 @@ from __future__ import annotations
 import pytest
 
 from etl.adzuna import AdzunaFetcher
+from etl.arbeitnow import ArbeitnowFetcher
 from etl.base import FetchError
+from etl.himalayas import HimalayasFetcher
+from etl.jobicy import JobicyFetcher
 from etl.remoteok import RemoteOKFetcher
 from etl.remotive import RemotiveFetcher
 
@@ -64,13 +67,17 @@ class FakeResponse:
 
 
 class FakeSession:
-    def __init__(self, payload, status=200):
-        self.payload, self.status = payload, status
+    """Returns ``payload`` for every call, or successive items of ``pages`` (last one repeats)."""
+
+    def __init__(self, payload=None, status=200, pages=None):
+        self.pages = list(pages) if pages is not None else [payload]
+        self.status = status
         self.calls = []
 
     def get(self, url, params=None, timeout=None):
-        self.calls.append((url, params))
-        return FakeResponse(self.payload, self.status)
+        self.calls.append((url, dict(params or {})))
+        payload = self.pages[min(len(self.calls) - 1, len(self.pages) - 1)]
+        return FakeResponse(payload, self.status)
 
 
 def test_remotive_fetch_and_parse():
@@ -125,3 +132,109 @@ def test_adzuna_parse_ignores_predicted_salary(monkeypatch):
         "created": "2026-12-01T00:00:00Z", "redirect_url": "https://adzuna.com/x",
     })
     assert job.job_id == "adzuna:7" and job.salary_min is None and job.is_remote
+
+
+# ------------------------------------------------------------------ jobicy
+
+
+def _jobicy_job(i, **kw):
+    job = {
+        "id": i, "url": f"https://jobicy.com/jobs/{i}-x", "jobTitle": "Senior Backend Engineer",
+        "companyName": "Initech", "jobIndustry": ["Software Engineering"], "jobGeo": "USA",
+        "jobLevel": "Senior", "jobDescription": "<p>Go and Kafka</p>", "pubDate": "2026-12-09T12:51:40+00:00",
+        "salaryMin": 120000, "salaryMax": 140000, "salaryCurrency": "USD", "salaryPeriod": "yearly",
+    }
+    job.update(kw)
+    return job
+
+
+def test_jobicy_follows_cursor_until_has_more_false():
+    pages = [
+        {"jobs": [_jobicy_job(1), _jobicy_job(2)], "hasMore": True, "nextCursor": "abc"},
+        {"jobs": [_jobicy_job(3)], "hasMore": False, "nextCursor": None},
+    ]
+    fetcher = JobicyFetcher(session=FakeSession(pages=pages))
+    fetcher.request_delay = 0
+    jobs, raw_count = fetcher.fetch()
+    assert raw_count == 3 and [j.job_id for j in jobs] == ["jobicy:1", "jobicy:2", "jobicy:3"]
+    calls = fetcher.session.calls
+    assert "cursor" not in calls[0][1] and calls[1][1]["cursor"] == "abc"
+    assert "engineering" in calls[0][1]["industry"]
+
+
+def test_jobicy_parse_salary_period_and_level():
+    job = JobicyFetcher(session=FakeSession({})).parse(
+        _jobicy_job(9, salaryMin=50, salaryMax=60, salaryPeriod="hourly", jobLevel="Entry-Level, Junior")
+    )
+    assert (job.salary_min, job.salary_period, job.seniority_hint) == (50, "hourly", "Entry-Level, Junior")
+    assert job.category == "Software Engineering"
+
+
+# --------------------------------------------------------------- himalayas
+
+
+def _him_job(slug, **kw):
+    job = {
+        "title": "Senior Back-end Developer", "companyName": "lemon.io",
+        "guid": f"https://himalayas.app/companies/lemon-io/jobs/{slug}",
+        "applicationLink": f"https://himalayas.app/companies/lemon-io/jobs/{slug}",
+        "minSalary": None, "maxSalary": None, "salaryPeriod": "annual", "currency": "USD",
+        "seniority": ["Senior"], "locationRestrictions": ["Spain", "Portugal", "Italy", "France"],
+        "categories": ["Backend-Engineering"], "parentCategories": ["Developer"],
+        "description": "<p>Python, Django</p>", "pubDate": 1795719509,
+    }
+    job.update(kw)
+    return job
+
+
+def test_himalayas_dedupes_on_guid_and_stops_on_empty_page():
+    page = {"jobs": [_him_job("a"), _him_job("b")]}
+    fetcher = HimalayasFetcher(session=FakeSession(pages=[page, {"jobs": []}]))
+    fetcher.request_delay = 0
+    jobs, raw_count = fetcher.fetch()
+    # every query sees the same two guids; only the first occurrences are kept
+    assert raw_count == 2 and {j.job_id for j in jobs} == {"himalayas:lemon-io/a", "himalayas:lemon-io/b"}
+    first_call = fetcher.session.calls[0][1]
+    assert first_call["sort"] == "recent" and first_call["ai_training"] == "hide"
+
+
+def test_himalayas_parse_fields():
+    job = HimalayasFetcher(session=FakeSession({})).parse(
+        _him_job("x", minSalary=83200, maxSalary=124000, currency="CAD")
+    )
+    assert job.location == "Spain, Portugal, Italy +1"
+    assert (job.salary_min, job.currency, job.seniority_hint) == (83200, "CAD", "Senior")
+    assert job.tags == ["Backend Engineering"]
+
+
+# --------------------------------------------------------------- arbeitnow
+
+
+def _arbeit_job(slug, **kw):
+    job = {
+        "slug": slug, "company_name": "virtual7 GmbH", "title": "Senior DevSecOps Engineer (m/w/d)",
+        "description": "<p>Kubernetes, Terraform</p>", "remote": False,
+        "url": f"https://www.arbeitnow.com/jobs/{slug}", "tags": ["IT"],
+        "job_types": ["Full Time", "Experienced"], "location": "Karlsruhe", "created_at": 1796853095,
+    }
+    job.update(kw)
+    return job
+
+
+def test_arbeitnow_paginates_until_no_next_link():
+    pages = [
+        {"data": [_arbeit_job("a")], "links": {"next": "https://...?page=2"}},
+        {"data": [_arbeit_job("b")], "links": {"next": None}},
+    ]
+    fetcher = ArbeitnowFetcher(session=FakeSession(pages=pages))
+    fetcher.request_delay = 0
+    jobs, raw_count = fetcher.fetch()
+    assert raw_count == 2 and len(fetcher.session.calls) == 2
+    assert jobs[0].is_remote is False and jobs[0].seniority_hint == "experienced"
+
+
+def test_arbeitnow_level_hint_priority():
+    job = ArbeitnowFetcher(session=FakeSession({})).parse(
+        _arbeit_job("c", job_types=["Working student (werkstudent)", "Full time"], remote=True)
+    )
+    assert job.seniority_hint == "werkstudent" and job.is_remote is True

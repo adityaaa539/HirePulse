@@ -23,7 +23,9 @@ class RawJob:
     salary_text: str | None = None      # free-text salary, e.g. "$120k - $150k"
     salary_min: float | None = None     # numeric salary if the source provides it
     salary_max: float | None = None
+    salary_period: str | None = "annual"  # annual | monthly | weekly | daily | hourly
     currency: str | None = None
+    seniority_hint: str | None = None   # source-provided level, e.g. "Senior", "Entry-Level"
     posted_at: str | int | float | None = None  # ISO string or epoch seconds
     apply_url: str | None = None
     is_remote: bool = True

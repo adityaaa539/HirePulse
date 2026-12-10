@@ -21,8 +21,11 @@ from datetime import UTC, datetime
 
 from db.database import get_engine, init_db
 from etl.adzuna import AdzunaFetcher
+from etl.arbeitnow import ArbeitnowFetcher
 from etl.base import BaseFetcher
-from etl.cleaner import build_record, strip_html
+from etl.cleaner import build_record, normalize_role, strip_html
+from etl.himalayas import HimalayasFetcher
+from etl.jobicy import JobicyFetcher
 from etl.loader import Loader, LoadResult, utc_now_iso
 from etl.models import JobRecord, RawJob
 from etl.remoteok import RemoteOKFetcher
@@ -35,6 +38,9 @@ log = logging.getLogger("hirepulse.etl")
 FETCHERS: dict[str, type[BaseFetcher]] = {
     "remotive": RemotiveFetcher,
     "remoteok": RemoteOKFetcher,
+    "jobicy": JobicyFetcher,
+    "himalayas": HimalayasFetcher,
+    "arbeitnow": ArbeitnowFetcher,
     "adzuna": AdzunaFetcher,
 }
 
@@ -140,6 +146,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help=f"comma-separated subset of: {', '.join(FETCHERS)}",
     )
     parser.add_argument("--dry-run", action="store_true", help="extract + transform only")
+    parser.add_argument(
+        "--reclassify",
+        action="store_true",
+        help="re-apply current role rules to all stored jobs (no fetching), then exit",
+    )
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args(argv)
 
@@ -147,6 +158,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
     )
+    if args.reclassify:
+        changed, deleted = Loader(init_db(get_engine())).reclassify_roles(normalize_role)
+        log.info("reclassify: %d roles changed, %d non-tech jobs removed", changed, deleted)
+        return 0
     sources = [s.strip().lower() for s in args.sources.split(",") if s.strip()]
     unknown = set(sources) - FETCHERS.keys()
     if unknown:

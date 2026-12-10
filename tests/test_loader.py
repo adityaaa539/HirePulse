@@ -85,6 +85,24 @@ def test_log_run(loader, engine):
     assert _scalar(engine, "SELECT status || ':' || error_message FROM etl_runs") == "failed:boom"
 
 
+def test_reclassify_roles_updates_and_prunes(loader, engine):
+    from etl.cleaner import normalize_role
+
+    loader.upsert_jobs([
+        _record("x:1", raw_title="Staff Engineer", normalized_role="Other Tech"),   # rule improved
+        _record("x:2", raw_title="AI Trainers Network - Polish", normalized_role="Other Tech"),
+        _record("x:3", raw_title="Senior Data Engineer", normalized_role="Data Engineer"),
+    ])
+    assert loader.reclassify_roles(normalize_role) == (1, 1)
+    with engine.connect() as c:
+        rows = dict(c.execute(text("SELECT job_id, normalized_role FROM jobs")).all())
+        orphans = c.execute(text(
+            "SELECT COUNT(*) FROM job_skills WHERE job_id NOT IN (SELECT job_id FROM jobs)"
+        )).scalar_one()
+    assert rows == {"x:1": "Software Engineer", "x:3": "Data Engineer"}
+    assert orphans == 0
+
+
 # ---------------------------------------------------------------- end-to-end
 
 

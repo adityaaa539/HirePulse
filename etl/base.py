@@ -8,6 +8,7 @@ and ``parse`` (one payload item -> ``RawJob``), and register it in
 from __future__ import annotations
 
 import logging
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from typing import Any
@@ -46,6 +47,8 @@ class FetchError(RuntimeError):
 class BaseFetcher(ABC):
     #: short, stable identifier; becomes the prefix of job_id and etl_runs.source
     source: str = ""
+    #: seconds to wait between paginated requests (politeness for multi-page sources)
+    request_delay: float = 0.0
 
     def __init__(self, session: requests.Session | None = None, timeout: int = DEFAULT_TIMEOUT):
         self.session = session or build_session()
@@ -64,6 +67,10 @@ class BaseFetcher(ABC):
     def is_enabled(self) -> bool:
         """Adapters needing credentials override this to opt out gracefully."""
         return True
+
+    def pause(self) -> None:
+        if self.request_delay > 0:
+            time.sleep(self.request_delay)
 
     def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
         try:

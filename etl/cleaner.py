@@ -46,6 +46,18 @@ def fix_mojibake(value: str) -> str:
     return value
 
 
+#: "(m/w/d)", "(f/m/x)", "(all genders)", "m/f/d" - common on European boards
+_GENDER_TAG_RE = re.compile(
+    r"\s*[(\[]?\b(?:[mwfdx]|div)(?:\s*/\s*(?:[mwfdx]|div)){2,}\b[)\]]?|\s*\((?:all genders?|gn)\)",
+    re.I,
+)
+
+
+def clean_title(value: str | None) -> str:
+    title = clean_text(value, 200) or ""
+    return _WS_RE.sub(" ", _GENDER_TAG_RE.sub("", title)).strip(" -|,") or title
+
+
 def clean_text(value: str | None, max_len: int = 200) -> str | None:
     if value is None:
         return None
@@ -80,7 +92,8 @@ ROLE_RULES: list[tuple[str, re.Pattern[str]]] = [
         ("ML/AI Engineer",
          r"\b(?:machine[- ]learning|ml|ai|mlops|llm|deep[- ]learning|computer vision|nlp|genai"
          r"|generative ai|ai/ml|ml/ai)[\s/,-]+(?:[\w.+]+[\s/-]+){0,2}?" + _IC_NOUN + r"\b"
-         r"|\b(?:applied|research|ai|ml) scientists?\b|\bmlops\b|\bprompt engineer\b"),
+         r"|\b(?:applied|research|ai|ml) scientists?\b|\bmlops\b|\bprompt engineer\b"
+         r"|\b(?:ai|ml|machine learning|genai) engineering\b"),
         ("Data Scientist", r"\bdata scien(?:ce|tist)s?\b|\bdecision scientist\b|\bquantitative analyst\b"),
         ("Data Engineer",
          r"\b(?:data|analytics|etl|big data|data platform|data warehouse|bi) engineer(?:ing)?\b"
@@ -100,7 +113,7 @@ ROLE_RULES: list[tuple[str, re.Pattern[str]]] = [
         ("QA/Test Engineer",
          r"\b(?:qa|quality assurance|quality engineer(?:ing)?|test(?:ing)?|sdet|automation tester)\b"),
         ("Frontend Engineer",
-         r"\b(?:front[- ]?end|ui engineer|ui developer|web developer|javascript|react|angular|vue"
+         r"\b(?:front[- ]?end|ui engineer|ui developer|web developer|web engineer|javascript|react|angular|vue"
          r"|next\.?js|svelte|wordpress)\b"),
         ("Backend Engineer",
          r"\b(?:back[- ]?end|server[- ]side|api|golang|go|java|python|ruby|rails|php|laravel"
@@ -109,7 +122,10 @@ ROLE_RULES: list[tuple[str, re.Pattern[str]]] = [
         ("Software Engineer",
          r"\b(?:software|application|product|founding|blockchain|smart contract|web3|game|embedded"
          r"|firmware|mainframe|systems) (?:engineer|developer|architect|programmer)\b|\bswe\b"
-         r"|\bprogrammer\b|\bdeveloper\b|\bsoftware engineering\b"),
+         r"|\bprogrammer\b|\bdeveloper\b|\bsoftware engineering\b|entwickler(?:in)?\b"
+         r"|\bsoftware dev(?:elopment)? engineer\b|\bsde\b"
+         # bare level + "Engineer" titles: "Staff Engineer", "Senior/Staff Engineer - X"
+         r"|^\W*(?:(?:senior|sr\.?|staff|principal|lead|founding)[\s/,&-]*)+engineer\b"),
     ]
 ]
 
@@ -127,11 +143,20 @@ _TECH_CATEGORIES = {
     "data and analytics", "data", "devops", "devops / sysadmin", "quality assurance", "qa",
     "engineering", "it-jobs", "it jobs",
 }
+#: Dropped even when the title says "engineer"/"data": non-software engineering
+#: disciplines, AI-training gig work and clerical data roles.
+_HARD_NON_TECH_RE = re.compile(
+    r"\b(?:mechanical|civil|chemical|structural|electrical|hvac|construction|manufacturing|process"
+    r"|field service|maintenance) engineer"
+    r"|\b(?:ai trainers?|data raters?|annotat\w*|ai tutors?|transcri\w*|data (?:entry|input))\b",
+    re.I,
+)
 _NON_TECH_TITLE_RE = re.compile(
     r"\b(?:sales(?!force)|account (?:executive|manager|director)|recruit(?:er|ing)|talent"
     r"|marketing|copywriter|customer (?:support|success|service|experience)|support specialist"
     r"|accountant|bookkeeper|nurse|teacher|tutor|virtual assistant|social media|seo"
-    r"|content (?:writer|reviewer|operations)|paralegal|legal|counsel|attorney|hr|human resources"
+    r"|content (?:writer|reviewer|operations|manager|creator|strategist|marketing)"
+    r"|paralegal|legal|counsel|attorney|hr|human resources"
     r"|graphic designer|video editor|translator|business development)\b",
     re.I,
 )
@@ -144,6 +169,8 @@ _STRONG_TECH_RE = re.compile(
 def normalize_role(title: str, category: str | None = None) -> str | None:
     """Map a messy job title to a role bucket, or None if the job is not a tech role."""
     title = title or ""
+    if _HARD_NON_TECH_RE.search(title):
+        return None
     if _NON_TECH_TITLE_RE.search(title) and not _STRONG_TECH_RE.search(title):
         return None
     if _OTHER_TECH_FIRST_RE.search(title):
@@ -172,7 +199,9 @@ SENIORITY_LEVELS = ("Intern", "Entry", "Mid", "Senior", "Lead/Staff")
 #: Ordered (first match wins). Explicit leadership words beat "Senior" ("Senior Staff"),
 #: but "Senior" beats generic "Architect"/"Manager" ("Senior Product Manager" -> Senior).
 _SENIORITY_TITLE_RULES = [
-    ("Intern", re.compile(r"\b(?:intern(?:ship)?|trainee|apprentice|co-?op|working student)\b", re.I)),
+    ("Intern", re.compile(
+        r"\b(?:intern(?:ship)?|trainee|apprentice|co-?op|working student|werkstudent(?:in)?"
+        r"|praktikant(?:in)?|praktikum)\b", re.I)),
     ("Lead/Staff", re.compile(
         r"\b(?:lead|staff|principal|head of|director|vp|vice president|chief|cto|cio"
         r"|distinguished|fellow)\b"
@@ -191,11 +220,34 @@ _YEARS_RE = re.compile(
 )
 
 
-def extract_seniority(title: str, description: str = "") -> str:
-    """Infer seniority from the title first, then from 'N+ years of experience' in the description."""
+#: Source-provided level strings -> our levels. Ordered: first match wins.
+_HINT_RULES = [
+    ("Intern", re.compile(r"intern|praktik|werkstudent|working student|student", re.I)),
+    ("Entry", re.compile(r"entry|junior|graduate|berufseinstieg", re.I)),
+    ("Senior", re.compile(r"mid-senior", re.I)),
+    ("Lead/Staff", re.compile(r"director|executive|manager|lead|principal|staff", re.I)),
+    ("Senior", re.compile(r"senior", re.I)),
+    ("Mid", re.compile(r"mid|intermediate|experienced|berufserfahren", re.I)),
+]
+
+
+def map_seniority_hint(hint: str | None) -> str | None:
+    """Map a source's own level label ('Entry-Level, Junior', 'Mid-level', ...) to our levels."""
+    if not hint:
+        return None
+    for level, pattern in _HINT_RULES:
+        if pattern.search(hint):
+            return level
+    return None  # e.g. "Any"
+
+
+def extract_seniority(title: str, description: str = "", hint: str | None = None) -> str:
+    """Infer seniority: explicit title words > source-provided level > years of experience > Mid."""
     for level, pattern in _SENIORITY_TITLE_RULES:
         if pattern.search(title or ""):
             return level
+    if mapped := map_seniority_hint(hint):
+        return mapped
     years = [int(m.group(1)) for m in _YEARS_RE.finditer(description or "")]
     years = [y for y in years if 0 < y <= 20]
     if years:
@@ -288,7 +340,10 @@ def _annualise(values: list[float], text: str) -> list[float]:
 
 
 #: Currencies whose unit is worth far less than USD get scaled bounds.
-_BOUND_SCALE = {"INR": 100, "JPY": 150, "BRL": 5, "PLN": 4}
+_BOUND_SCALE = {
+    "INR": 100, "JPY": 150, "HUF": 350, "PHP": 55, "MXN": 18, "ZAR": 18, "CZK": 23,
+    "SEK": 10, "NOK": 10, "DKK": 7, "BRL": 5, "PLN": 4, "TRY": 35, "ARS": 1000,
+}
 
 
 def _plausible(value: float | None, currency: str | None) -> float | None:
@@ -355,14 +410,31 @@ def parse_salary(text: str | None, default_currency: str = "USD") -> Salary:
     return _build(values[0], values[1], currency)
 
 
-def salary_from_numbers(
-    smin: float | None, smax: float | None, currency: str | None = "USD"
-) -> Salary:
-    """Normalise a numeric (already annual) range coming straight from an API."""
-    def ok(v):
-        return float(v) if v is not None and float(v) > 0 else None
+_PERIOD_MULTIPLIER = {
+    "annual": 1, "annually": 1, "yearly": 1, "year": 1, "monthly": 12, "month": 12,
+    "weekly": 52, "week": 52, "daily": 260, "day": 260, "hourly": 2080, "hour": 2080,
+}
 
-    return _build(ok(smin), ok(smax), currency)
+
+def _num(value) -> float | None:
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    return num if num > 0 else None
+
+
+def salary_from_numbers(
+    smin, smax, currency: str | None = "USD", period: str | None = "annual"
+) -> Salary:
+    """Normalise a numeric range from an API: 0/None/'None' = missing, annualised by period."""
+    mult = _PERIOD_MULTIPLIER.get((period or "annual").strip().lower())
+    if mult is None:
+        return EMPTY_SALARY  # unknown period: don't guess
+    lo, hi = _num(smin), _num(smax)
+    lo, hi = (lo * mult if lo else None), (hi * mult if hi else None)
+    code = (currency or "USD").strip().upper()
+    return _build(lo, hi, code if re.fullmatch(r"[A-Z]{3}", code) else "USD")
 
 
 # ---------------------------------------------------------------------------- dates
@@ -404,13 +476,13 @@ def normalize_location(location: str | None) -> str:
 
 def build_record(raw: RawJob, skills: set[str], today: date | None = None) -> JobRecord | None:
     """RawJob -> JobRecord, or None if the posting is not a tech role."""
-    title = clean_text(raw.title, 200) or ""
+    title = clean_title(raw.title)
     role = normalize_role(title, raw.category)
     if role is None:
         return None
 
-    if raw.salary_min or raw.salary_max:
-        salary = salary_from_numbers(raw.salary_min, raw.salary_max, raw.currency or "USD")
+    if _num(raw.salary_min) or _num(raw.salary_max):
+        salary = salary_from_numbers(raw.salary_min, raw.salary_max, raw.currency, raw.salary_period)
     else:
         salary = parse_salary(raw.salary_text)
 
@@ -420,7 +492,7 @@ def build_record(raw: RawJob, skills: set[str], today: date | None = None) -> Jo
         source=raw.source,
         raw_title=title,
         normalized_role=role,
-        seniority=extract_seniority(title, description),
+        seniority=extract_seniority(title, description, raw.seniority_hint),
         company=clean_text(raw.company, 120),
         location=normalize_location(raw.location),
         is_remote=raw.is_remote,
