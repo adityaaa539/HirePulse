@@ -2,7 +2,7 @@
 
 An automated, zero-cost data pipeline and dashboard. Every day it pulls live tech job listings from five free, no-key public APIs (Remotive, Remote OK, Jobicy, Himalayas, Arbeitnow), normalizes them into a relational SQL database, and serves an interactive Streamlit + Plotly dashboard with hiring trends, salary distributions and a **Skill-Gap ROI Analyzer**.
 
-> 🚧 Work in progress: Phases 1–2 (schema, taxonomy, ETL pipeline) are complete. The full README with the architecture diagram arrives in Phase 5.
+> 🚧 Work in progress: Phases 1–3 (schema, taxonomy, ETL pipeline, SQL analytics layer) are complete. The full README with the architecture diagram arrives in Phase 5.
 
 ## Repository layout
 
@@ -12,6 +12,7 @@ db/         schema.sql, database.py (engine + init), queries.py (analytics)
 app/        Streamlit UI (main.py, components/, charts.py)
 data/       skillpulse.db, skills_taxonomy.json
 tests/      unit tests
+scripts/    verify_queries.py (independent pandas cross-check of every metric)
 .github/    daily ETL workflow
 ```
 
@@ -47,6 +48,34 @@ Each source is isolated, and a failing API logs a `failed` row in `etl_runs` wit
 **Data notes**
 - Salaries with no currency symbol are assumed USD (both boards are US-centric). Ranges with an implausible end are discarded rather than guessed.
 - Job descriptions are used for extraction but not stored, which keeps the committed DB small.
+
+## Analytics layer (`db/queries.py`)
+
+Every dashboard number comes from a parameterized SQL query built from CTEs and window functions. Python only builds the filter clause and binds values. The SQL is ANSI and runs unchanged on SQLite and PostgreSQL: the verification suite passes on both.
+
+| Function | SQL technique | Output |
+|---|---|---|
+| `kpi_summary` | Period-tagged CTE, `ROW_NUMBER`/`COUNT OVER` median, `LAG` for period-over-period deltas | Jobs, live jobs, median USD salary, remote %, 7-day trend, each with a delta |
+| `hiring_velocity` | `WITH RECURSIVE` date spine (zero-fills empty days), `AVG(...) OVER (ROWS 6 PRECEDING)` with 6 warm-up days | Daily postings, 7-day moving average, running total |
+| `top_skills` | `RANK() OVER` overall and `PARTITION BY category` | Skill % of filtered jobs, share change vs previous window |
+| `skill_cooccurrence` | `job_skills` self-join (`a.skill_id < b.skill_id`) | Pair counts, Jaccard, P(B\|A), lift (+ `cooccurrence_matrix` for heatmaps) |
+| `salary_summary` / `salary_points` | Nearest-rank quartiles via window functions | P25 / median / P75 by role or seniority |
+| `skill_gap` | Fit CTE chain: `req → mine → job_fit → status → unlock → salary_split → RANK()` | Match %, ROI-ranked missing skills, live matching jobs with their missing skills |
+| `learning_path` | Re-runs `skill_gap` greedily | "Learn these N skills in this order", with match % after each |
+
+**Skill-Gap ROI definitions**
+- A job *matches* when you have at least 60% of the skills it asks for. The check uses integer arithmetic, so the 60% boundary is exact.
+- *Jobs unlocked*: unmatched jobs that one extra skill would push over the bar.
+- *Salary premium*: the median USD salary of the role's postings that ask for the skill, minus the median of those that don't. It is shown only when each side has at least 3 salaried postings.
+
+**Honest metrics**
+- Salary metrics use USD-denominated postings only, because there is no FX conversion.
+- Deltas are `None` until the comparison window is fully covered by collected data. Older windows contain only listings still open when collection began, so growth figures against them would be inflated.
+- The jobs table shows only listings seen within 3 days of the latest run. Closed postings still count toward the trend charts.
+
+```bash
+python -m scripts.verify_queries --report   # recompute every metric in pandas and compare (exits 1 on mismatch)
+```
 
 ## Data sources & attribution
 
