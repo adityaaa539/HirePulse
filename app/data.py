@@ -16,7 +16,8 @@ import streamlit as st
 from sqlalchemy import Engine, text
 
 from db import queries as q
-from db.database import get_db_url, get_engine
+from db import snapshot
+from db.database import get_db_url, get_engine, init_db
 
 TTL = 3600
 FilterKey = tuple
@@ -25,6 +26,19 @@ FilterKey = tuple
 def engine() -> Engine:
     # keyed on the URL so tests/alternate DBs set via env are honoured
     return get_engine(get_db_url())
+
+
+@st.cache_data(ttl=1800, show_spinner="Fetching the latest data snapshot…")
+def sync_snapshot(db_url: str) -> str:
+    """Download the daily snapshot from the ``data`` branch when the app has no local DB
+    (e.g. on Streamlit Community Cloud), and refresh it when it gets stale. Re-checked at
+    most every 30 minutes. Never overwrites a database built locally by the ETL."""
+    try:
+        status = snapshot.ensure_fresh()
+    except Exception as exc:  # network or HTTP error: fall back to whatever is on disk
+        status = f"snapshot unavailable ({type(exc).__name__})"
+    init_db(engine())  # idempotent: guarantees the tables exist even if nothing was downloaded
+    return status
 
 
 def data_version() -> str:

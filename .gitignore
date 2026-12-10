@@ -25,3 +25,8 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# The database lives on the `data` branch (published daily by GitHub Actions)
+data/*.db
+data/*.db.snapshot
+data/*.tmp

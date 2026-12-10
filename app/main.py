@@ -16,6 +16,7 @@ import streamlit as st  # noqa: E402
 
 from app import data  # noqa: E402
 from app.components import market_pulse, salary_skills, sidebar, skill_gap  # noqa: E402
+from db.database import get_db_url  # noqa: E402
 
 st.set_page_config(page_title="HirePulse: Tech Job Market Intelligence", page_icon="🎯", layout="wide",
                    initial_sidebar_state="expanded")
@@ -34,10 +35,14 @@ st.markdown(
 
 
 def main() -> None:
+    sync_status = data.sync_snapshot(get_db_url())
     version = data.data_version()
     if data.filter_options(version)["total_jobs"] == 0:
         st.title("HirePulse")
-        st.warning("The database is empty. Run `python -m etl.run_pipeline` to ingest live postings.")
+        st.warning(
+            "The database is empty. Run `python -m etl.run_pipeline` to ingest live postings, or "
+            f"`python -m db.snapshot pull` to download the daily snapshot. (Snapshot: {sync_status})"
+        )
         return
 
     filters = sidebar.render(version)

@@ -43,7 +43,8 @@ def load(engine) -> Raw:
         first = conn.execute(text(
             "SELECT MIN(run_timestamp) FROM etl_runs WHERE status IN ('success','partial')")).scalar()
     latest = jobs["last_seen_at"].max()
-    cutoff = (datetime.fromisoformat(latest) - timedelta(days=q.LIVE_WINDOW_DAYS)).isoformat()
+    cutoff = ("" if pd.isna(latest) else
+              (datetime.fromisoformat(latest) - timedelta(days=q.LIVE_WINDOW_DAYS)).isoformat())
     return Raw(jobs, links, datetime.fromisoformat(first).date() if first else None, cutoff)
 
 
