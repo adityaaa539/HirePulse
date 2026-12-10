@@ -1,5 +1,6 @@
 # HirePulse: Live Tech Job Market & Skill-Gap Intelligence
 
+[![Open the live dashboard](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://hirepulse-2pgwwzkavo24w5oxeh2zdn.streamlit.app/)
 [![Daily ETL](https://github.com/adityaaa539/HirePulse/actions/workflows/daily_etl.yml/badge.svg)](https://github.com/adityaaa539/HirePulse/actions/workflows/daily_etl.yml)
 [![CI](https://github.com/adityaaa539/HirePulse/actions/workflows/ci.yml/badge.svg)](https://github.com/adityaaa539/HirePulse/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-3776AB)
@@ -14,6 +15,8 @@ HirePulse is an end-to-end data product that answers a job seeker's real questio
 Every day, a GitHub Actions pipeline pulls live postings from five free public job APIs. It normalizes titles, seniority, salaries and 130 skills into a relational SQL model. It validates the analytics, then publishes a fresh database snapshot. A Streamlit + Plotly dashboard turns that into market KPIs, salary distributions and a **Skill-Gap ROI engine**.
 
 No paid APIs, no manual CSVs and no hard-coded numbers: every chart is a SQL query over data ingested that morning.
+
+### 🔗 Live dashboard: **[hirepulse-2pgwwzkavo24w5oxeh2zdn.streamlit.app](https://hirepulse-2pgwwzkavo24w5oxeh2zdn.streamlit.app/)**
 
 ![Market Pulse](docs/images/market_pulse.png)
 
@@ -239,6 +242,10 @@ Notes on the workflows:
 - **Adzuna.** To enable it, add `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` as repository secrets.
 
 ## Deploy the dashboard (free)
+
+The live instance runs on Streamlit Community Cloud: **[https://hirepulse-2pgwwzkavo24w5oxeh2zdn.streamlit.app/](https://hirepulse-2pgwwzkavo24w5oxeh2zdn.streamlit.app/)**
+
+To deploy your own copy:
 
 1. On [Streamlit Community Cloud](https://streamlit.io/cloud), create an app from this repository with the main file `app/main.py`.
 2. That's it. With no local database, the app downloads the latest snapshot from the `data` branch and re-checks it every 30 minutes, replacing any snapshot older than 6 hours. A fork sets `HIREPULSE_SNAPSHOT_URL` as a secret.
