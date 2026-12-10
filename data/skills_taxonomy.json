@@ -1,0 +1,702 @@
+{
+  "version": 1,
+  "_matching_rules": "Text is HTML-stripped before matching. If 'pattern' is present it is used INSTEAD of name/aliases. Otherwise name and each alias are regex-escaped and matched case-insensitively with (?<![\\w]) ... (?![\\w]) boundaries. 'case_sensitive': true compiles the pattern without IGNORECASE (scoped (?i:...) groups still apply).",
+  "categories": {
+    "Languages": [
+      {
+        "name": "Python",
+        "aliases": [
+          "python3"
+        ]
+      },
+      {
+        "name": "Java",
+        "aliases": []
+      },
+      {
+        "name": "JavaScript",
+        "aliases": [
+          "ecmascript",
+          "es6"
+        ]
+      },
+      {
+        "name": "TypeScript",
+        "aliases": []
+      },
+      {
+        "name": "Go",
+        "aliases": [
+          "golang"
+        ],
+        "pattern": "(?i:\\bgolang\\b)|(?<![\\w.'-])Go(?![\\w'-])(?!\\s+(?:to|ahead|live|beyond|back|above|through|further|deeper|the extra)\\b)",
+        "case_sensitive": true
+      },
+      {
+        "name": "Rust",
+        "aliases": []
+      },
+      {
+        "name": "C++",
+        "aliases": [
+          "cpp"
+        ],
+        "pattern": "(?<![\\w+])c\\+\\+(?![\\w+])|\\bcpp\\b"
+      },
+      {
+        "name": "C#",
+        "aliases": [
+          "csharp"
+        ],
+        "pattern": "(?<![\\w#])c#(?![\\w#])|\\bcsharp\\b"
+      },
+      {
+        "name": "C",
+        "aliases": [],
+        "pattern": "(?<!Series )(?<!series )(?<![\\w.#+/'-])C(?![\\w#+.'-])(?=\\s*(?:,|/|\\)|and\\b|or\\b|programming\\b|language\\b))",
+        "case_sensitive": true
+      },
+      {
+        "name": "Ruby",
+        "aliases": []
+      },
+      {
+        "name": "PHP",
+        "aliases": []
+      },
+      {
+        "name": "Scala",
+        "aliases": []
+      },
+      {
+        "name": "Kotlin",
+        "aliases": []
+      },
+      {
+        "name": "Swift",
+        "aliases": []
+      },
+      {
+        "name": "R",
+        "aliases": [
+          "rstudio"
+        ],
+        "pattern": "(?i:\\brstudio\\b|\\btidyverse\\b)|(?<![\\w.&'/-])R(?![\\w'&.-])(?=\\s*(?:,|/|\\)|and\\b|or\\b|programming\\b|language\\b|\\(|$))",
+        "case_sensitive": true
+      },
+      {
+        "name": "SQL",
+        "aliases": [],
+        "pattern": "(?<![\\w])(?:sql|t-sql|tsql)(?![\\w])"
+      },
+      {
+        "name": "Bash",
+        "aliases": [
+          "shell scripting",
+          "shell script"
+        ]
+      },
+      {
+        "name": "HTML",
+        "aliases": [
+          "html5"
+        ]
+      },
+      {
+        "name": "CSS",
+        "aliases": [
+          "css3",
+          "scss",
+          "sass"
+        ]
+      },
+      {
+        "name": "Elixir",
+        "aliases": []
+      },
+      {
+        "name": "Dart",
+        "aliases": []
+      },
+      {
+        "name": "Objective-C",
+        "aliases": [
+          "objc",
+          "objective c"
+        ]
+      },
+      {
+        "name": "Solidity",
+        "aliases": []
+      }
+    ],
+    "Frameworks": [
+      {
+        "name": "React",
+        "aliases": [
+          "react.js",
+          "reactjs"
+        ],
+        "pattern": "\\breact(?:\\.?js)?\\b(?!\\s+(?:to|quickly|fast|promptly)\\b)"
+      },
+      {
+        "name": "React Native",
+        "aliases": []
+      },
+      {
+        "name": "Angular",
+        "aliases": [
+          "angularjs",
+          "angular.js"
+        ]
+      },
+      {
+        "name": "Vue",
+        "aliases": [
+          "vue.js",
+          "vuejs"
+        ],
+        "pattern": "\\bvue(?:\\.?js)?\\b"
+      },
+      {
+        "name": "Svelte",
+        "aliases": [
+          "sveltekit"
+        ]
+      },
+      {
+        "name": "Next.js",
+        "aliases": [
+          "nextjs"
+        ],
+        "pattern": "\\bnext\\.?js\\b"
+      },
+      {
+        "name": "Node.js",
+        "aliases": [
+          "nodejs"
+        ],
+        "pattern": "\\bnode\\.?js\\b|\\bnode\\b(?=\\s*(?:,|/|\\)|backend|developer|engineer))"
+      },
+      {
+        "name": "Express",
+        "aliases": [
+          "express.js",
+          "expressjs"
+        ],
+        "pattern": "\\bexpress\\.?js\\b|\\bexpress\\b(?=\\s*(?:/|,|\\)|framework))|node(?:\\.?js)?\\s*(?:/|,|and|&|\\+)\\s*express\\b"
+      },
+      {
+        "name": "NestJS",
+        "aliases": [
+          "nest.js"
+        ]
+      },
+      {
+        "name": "Django",
+        "aliases": [
+          "django rest framework",
+          "drf"
+        ]
+      },
+      {
+        "name": "Flask",
+        "aliases": []
+      },
+      {
+        "name": "FastAPI",
+        "aliases": []
+      },
+      {
+        "name": "Spring",
+        "aliases": [
+          "spring boot"
+        ],
+        "pattern": "\\bspring\\s*(?:boot|framework|mvc|cloud|data)\\b|\\bjava\\s*/\\s*spring\\b"
+      },
+      {
+        "name": "Ruby on Rails",
+        "aliases": [
+          "rails",
+          "ror"
+        ],
+        "pattern": "\\bruby on rails\\b|\\bror\\b|\\bruby\\s*/\\s*rails\\b|\\brails\\b(?=\\s*(?:,|/|\\)|developer|engineer|app|application))"
+      },
+      {
+        "name": "Laravel",
+        "aliases": []
+      },
+      {
+        "name": ".NET",
+        "aliases": [
+          "dotnet",
+          "asp.net"
+        ],
+        "pattern": "(?<![\\w.])\\.net(?:\\s*core)?\\b|\\bdotnet\\b|\\basp\\.net\\b"
+      },
+      {
+        "name": "Tailwind CSS",
+        "aliases": [
+          "tailwind",
+          "tailwindcss"
+        ]
+      },
+      {
+        "name": "GraphQL",
+        "aliases": []
+      },
+      {
+        "name": "REST APIs",
+        "aliases": [
+          "restful"
+        ],
+        "pattern": "\\brestful\\b|\\brest(?:ful)?\\s*(?:apis?|services?|endpoints?)\\b|\\brest\\s*(?:/|and|&)\\s*graphql\\b"
+      },
+      {
+        "name": "gRPC",
+        "aliases": []
+      },
+      {
+        "name": "jQuery",
+        "aliases": []
+      },
+      {
+        "name": "Redux",
+        "aliases": []
+      },
+      {
+        "name": "Flutter",
+        "aliases": []
+      },
+      {
+        "name": "Streamlit",
+        "aliases": []
+      }
+    ],
+    "Cloud/DevOps": [
+      {
+        "name": "AWS",
+        "aliases": [
+          "amazon web services"
+        ]
+      },
+      {
+        "name": "GCP",
+        "aliases": [
+          "google cloud",
+          "google cloud platform"
+        ]
+      },
+      {
+        "name": "Azure",
+        "aliases": [
+          "microsoft azure"
+        ]
+      },
+      {
+        "name": "Docker",
+        "aliases": [
+          "dockerfile"
+        ]
+      },
+      {
+        "name": "Kubernetes",
+        "aliases": [
+          "k8s",
+          "eks",
+          "gke",
+          "aks"
+        ]
+      },
+      {
+        "name": "Terraform",
+        "aliases": []
+      },
+      {
+        "name": "Ansible",
+        "aliases": []
+      },
+      {
+        "name": "Pulumi",
+        "aliases": []
+      },
+      {
+        "name": "CloudFormation",
+        "aliases": []
+      },
+      {
+        "name": "Helm",
+        "aliases": [],
+        "pattern": "\\bhelm\\s+charts?\\b|(?<!the )\\bhelm\\b(?=\\s*(?:,|/|\\)|and\\b|or\\b))"
+      },
+      {
+        "name": "Jenkins",
+        "aliases": []
+      },
+      {
+        "name": "GitHub Actions",
+        "aliases": []
+      },
+      {
+        "name": "GitLab CI",
+        "aliases": [
+          "gitlab-ci",
+          "gitlab ci/cd"
+        ]
+      },
+      {
+        "name": "CircleCI",
+        "aliases": []
+      },
+      {
+        "name": "ArgoCD",
+        "aliases": [
+          "argo cd"
+        ]
+      },
+      {
+        "name": "CI/CD",
+        "aliases": [],
+        "pattern": "\\bci\\s*/\\s*cd\\b|\\bcontinuous (?:integration|delivery|deployment)\\b"
+      },
+      {
+        "name": "Git",
+        "aliases": []
+      },
+      {
+        "name": "Linux",
+        "aliases": [
+          "unix"
+        ]
+      },
+      {
+        "name": "Nginx",
+        "aliases": []
+      },
+      {
+        "name": "Prometheus",
+        "aliases": []
+      },
+      {
+        "name": "Grafana",
+        "aliases": []
+      },
+      {
+        "name": "Datadog",
+        "aliases": []
+      },
+      {
+        "name": "Serverless",
+        "aliases": []
+      },
+      {
+        "name": "AWS Lambda",
+        "aliases": [],
+        "pattern": "\\baws lambda\\b|\\blambda functions?\\b"
+      },
+      {
+        "name": "Microservices",
+        "aliases": [
+          "microservice",
+          "micro-services"
+        ]
+      },
+      {
+        "name": "SageMaker",
+        "aliases": [
+          "amazon sagemaker"
+        ]
+      }
+    ],
+    "Data/AI": [
+      {
+        "name": "Machine Learning",
+        "aliases": [
+          "machine-learning"
+        ]
+      },
+      {
+        "name": "Deep Learning",
+        "aliases": []
+      },
+      {
+        "name": "NLP",
+        "aliases": [
+          "natural language processing"
+        ]
+      },
+      {
+        "name": "Computer Vision",
+        "aliases": []
+      },
+      {
+        "name": "LLM",
+        "aliases": [
+          "large language model",
+          "large language models"
+        ],
+        "pattern": "\\bllms?\\b|\\blarge language models?\\b"
+      },
+      {
+        "name": "Generative AI",
+        "aliases": [
+          "genai",
+          "gen ai",
+          "generative ai"
+        ]
+      },
+      {
+        "name": "RAG",
+        "aliases": [],
+        "pattern": "\\brag\\b(?!\\s*(?:doll|tag))|\\bretrieval[- ]augmented\\b"
+      },
+      {
+        "name": "Prompt Engineering",
+        "aliases": []
+      },
+      {
+        "name": "PyTorch",
+        "aliases": []
+      },
+      {
+        "name": "TensorFlow",
+        "aliases": []
+      },
+      {
+        "name": "Keras",
+        "aliases": []
+      },
+      {
+        "name": "scikit-learn",
+        "aliases": [
+          "sklearn",
+          "scikit learn"
+        ]
+      },
+      {
+        "name": "XGBoost",
+        "aliases": []
+      },
+      {
+        "name": "Hugging Face",
+        "aliases": [
+          "huggingface"
+        ]
+      },
+      {
+        "name": "LangChain",
+        "aliases": []
+      },
+      {
+        "name": "MLOps",
+        "aliases": []
+      },
+      {
+        "name": "MLflow",
+        "aliases": []
+      },
+      {
+        "name": "Pandas",
+        "aliases": []
+      },
+      {
+        "name": "NumPy",
+        "aliases": []
+      },
+      {
+        "name": "Jupyter",
+        "aliases": [
+          "jupyter notebook",
+          "jupyter notebooks"
+        ]
+      },
+      {
+        "name": "Spark",
+        "aliases": [
+          "pyspark",
+          "apache spark"
+        ]
+      },
+      {
+        "name": "Kafka",
+        "aliases": [
+          "apache kafka"
+        ]
+      },
+      {
+        "name": "Airflow",
+        "aliases": [
+          "apache airflow"
+        ]
+      },
+      {
+        "name": "dbt",
+        "aliases": [],
+        "pattern": "\\bdbt\\b"
+      },
+      {
+        "name": "Databricks",
+        "aliases": []
+      },
+      {
+        "name": "Hadoop",
+        "aliases": []
+      },
+      {
+        "name": "Flink",
+        "aliases": [
+          "apache flink"
+        ]
+      },
+      {
+        "name": "Fivetran",
+        "aliases": []
+      },
+      {
+        "name": "ETL",
+        "aliases": [],
+        "pattern": "\\be(?:tl|lt)\\b"
+      },
+      {
+        "name": "Data Modeling",
+        "aliases": [
+          "data modelling"
+        ]
+      },
+      {
+        "name": "Data Warehousing",
+        "aliases": [
+          "data warehouse",
+          "data warehouses"
+        ]
+      },
+      {
+        "name": "Tableau",
+        "aliases": []
+      },
+      {
+        "name": "Power BI",
+        "aliases": [
+          "powerbi"
+        ]
+      },
+      {
+        "name": "Looker",
+        "aliases": []
+      },
+      {
+        "name": "Excel",
+        "aliases": [],
+        "pattern": "\\bExcel\\b(?!\\s+(?:at|in)\\b)|(?i:\\b(?:ms|microsoft)\\s+excel\\b)",
+        "case_sensitive": true
+      },
+      {
+        "name": "A/B Testing",
+        "aliases": [],
+        "pattern": "\\ba/b\\s*test(?:s|ing)?\\b"
+      }
+    ],
+    "Databases": [
+      {
+        "name": "PostgreSQL",
+        "aliases": [
+          "postgres",
+          "postgresql"
+        ]
+      },
+      {
+        "name": "MySQL",
+        "aliases": []
+      },
+      {
+        "name": "SQL Server",
+        "aliases": [
+          "mssql",
+          "ms sql",
+          "microsoft sql server"
+        ]
+      },
+      {
+        "name": "Oracle DB",
+        "aliases": [],
+        "pattern": "\\boracle\\s*(?:db|database|sql|\\d+c?)\\b|\\bpl/sql\\b"
+      },
+      {
+        "name": "SQLite",
+        "aliases": []
+      },
+      {
+        "name": "MariaDB",
+        "aliases": []
+      },
+      {
+        "name": "MongoDB",
+        "aliases": [
+          "mongo"
+        ]
+      },
+      {
+        "name": "Redis",
+        "aliases": []
+      },
+      {
+        "name": "Elasticsearch",
+        "aliases": [
+          "elastic search",
+          "opensearch"
+        ]
+      },
+      {
+        "name": "Cassandra",
+        "aliases": []
+      },
+      {
+        "name": "DynamoDB",
+        "aliases": []
+      },
+      {
+        "name": "Snowflake",
+        "aliases": []
+      },
+      {
+        "name": "BigQuery",
+        "aliases": []
+      },
+      {
+        "name": "Redshift",
+        "aliases": []
+      },
+      {
+        "name": "ClickHouse",
+        "aliases": []
+      },
+      {
+        "name": "Neo4j",
+        "aliases": []
+      },
+      {
+        "name": "Firebase",
+        "aliases": [
+          "firestore"
+        ]
+      },
+      {
+        "name": "Supabase",
+        "aliases": []
+      },
+      {
+        "name": "Pinecone",
+        "aliases": []
+      },
+      {
+        "name": "Vector Databases",
+        "aliases": [],
+        "pattern": "\\bvector\\s*(?:db|database|store)s?\\b"
+      },
+      {
+        "name": "NoSQL",
+        "aliases": []
+      }
+    ]
+  }
+}
