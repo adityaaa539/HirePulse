@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
-from db.database import REPO_ROOT, init_db, make_engine
+from db.database import REPO_ROOT, init_db
 
 TAXONOMY_PATH = REPO_ROOT / "data" / "skills_taxonomy.json"
 EXPECTED_CATEGORIES = {"Languages", "Frameworks", "Cloud/DevOps", "Data/AI", "Databases"}
@@ -37,14 +37,6 @@ def _job(**overrides):
     }
     params.update(overrides)
     return params
-
-
-@pytest.fixture()
-def engine(tmp_path):
-    eng = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    init_db(eng)
-    yield eng
-    eng.dispose()
 
 
 # --------------------------------------------------------------------- schema
